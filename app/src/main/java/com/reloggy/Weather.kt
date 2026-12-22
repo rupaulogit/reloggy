@@ -20,7 +20,10 @@ class WeatherWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
     private fun load(c: Context) {
         val city = Look.prefs(c).getString("city", "")!!
         if (city.isBlank()) return
-        val place = get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&name=" +
+        val saved = Look.prefs(c).getString("place", null)?.split('\t')
+        val place = if (saved != null) JSONObject().put("name", saved[0])
+            .put("latitude", saved[1].toDouble()).put("longitude", saved[2].toDouble())
+        else get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&name=" +
             URLEncoder.encode(city, "UTF-8")).getJSONArray("results").getJSONObject(0)
         val f = get("https://api.open-meteo.com/v1/forecast?latitude=${place.getDouble("latitude")}" +
             "&longitude=${place.getDouble("longitude")}&current=temperature_2m,weather_code" +

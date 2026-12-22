@@ -6,16 +6,20 @@ import kotlin.math.roundToInt
 
 object Look {
     fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    private fun flip(c: Context) = prefs(c).getString("style", "flip") == "flip"
-    fun header(c: Context) = if (flip(c)) 240 else 140
+    private fun style(c: Context) = prefs(c).getString("style", "flip")!!
+    private fun flip(c: Context) = style(c) != "classic"
+    fun header(c: Context) = if (flip(c)) 170 else 140
 
     fun views(c: Context): RemoteViews {
         val bg = prefs(c).getString("bg", "clear")
-        val layout = if (flip(c)) {
-            if (bg == "white") R.layout.w_flip_dark else R.layout.w_flip_light
-        } else {
-            if (bg == "white") R.layout.w_classic_dark else R.layout.w_classic_light
+        val (light, dark) = when (style(c)) {
+            "classic" -> R.layout.w_classic_light to R.layout.w_classic_dark
+            "pill" -> R.layout.w_pill_light to R.layout.w_pill_dark
+            "bubble" -> R.layout.w_bubble_light to R.layout.w_bubble_dark
+            "stack" -> R.layout.w_stack_light to R.layout.w_stack_dark
+            else -> R.layout.w_flip_light to R.layout.w_flip_dark
         }
+        val layout = if (bg == "white") dark else light
         val v = RemoteViews(c.packageName, layout)
         v.setInt(R.id.root, "setBackgroundResource", when (bg) {
             "white" -> R.drawable.bg_white
@@ -37,7 +41,7 @@ object Look {
                 })
                 fun deg(s: String) = "${s.toDouble().roundToInt()}°"
                 v.setTextViewText(R.id.temp, deg(w[2]))
-                v.setTextViewText(R.id.range, "↑${deg(w[3])}\n↓${deg(w[4])}")
+                v.setTextViewText(R.id.range, "↑${deg(w[3])}  ↓${deg(w[4])}")
             }
         }
         return v

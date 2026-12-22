@@ -1,11 +1,31 @@
 package com.reloggy
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import java.net.URL
+import java.net.URLEncoder
+import kotlinx.coroutines.*
+import org.json.JSONObject
+
+private data class City(val label: String, val name: String, val lat: Double, val lon: Double)
+
+private fun search(query: String): List<City> {
+    val url = "https://geocoding-api.open-meteo.com/v1/search?count=6&language=ru&name=" +
+        URLEncoder.encode(query, "UTF-8")
+    val a = JSONObject(URL(url).readText()).optJSONArray("results") ?: return emptyList()
+    return (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+        val label = listOf("name", "admin1", "country").map { o.optString(it) }
+            .filter { it.isNotEmpty() }.joinToString(", ")
+        City(label, o.getString("name"), o.getDouble("latitude"), o.getDouble("longitude"))
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -15,7 +35,17 @@ fun WidgetSettings() {
     var open by remember { mutableStateOf(false) }
     var bg by remember { mutableStateOf(prefs.getString("bg", "clear")!!) }
     var style by remember { mutableStateOf(prefs.getString("style", "flip")!!) }
-    var city by remember { mutableStateOf(prefs.getString("city", "")!!) }
+    var query by remember { mutableStateOf(prefs.getString("city", "")!!) }
+    var found by remember { mutableStateOf(listOf<City>()) }
+    var typing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(query, typing) {
+        found = emptyList()
+        if (typing && query.trim().length >= 2) {
+            delay(400)
+            found = withContext(Dispatchers.IO) { runCatching { search(query.trim()) }.getOrDefault(emptyList()) }
+        }
+    }
 
     fun save(key: String, value: String) {
         prefs.edit().putString(key, value).apply()
@@ -24,7 +54,7 @@ fun WidgetSettings() {
 
     @Composable
     fun Choice(options: List<Pair<String, String>>, value: String, pick: (String) -> Unit) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (id, name) ->
                 FilterChip(selected = value == id, onClick = { pick(id) }, label = { Text(name) })
             }
@@ -33,18 +63,32 @@ fun WidgetSettings() {
 
     FilledTonalButton(onClick = { open = true }) { Text("Настроить виджет") }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Часы", style = MaterialTheme.typography.titleMedium)
-            Choice(listOf("flip" to "Flip", "classic" to "Классика"), style) { style = it; save("style", it) }
+            Choice(listOf("flip" to "Flip", "pill" to "Капсула", "bubble" to "Круги",
+                "stack" to "Колонка", "classic" to "Классика"), style) { style = it; save("style", it) }
             Text("Фон", style = MaterialTheme.typography.titleMedium)
             Choice(listOf("clear" to "Прозрачный", "white" to "Белый", "black" to "Чёрный"), bg) { bg = it; save("bg", it) }
-            OutlinedTextField(city, { city = it }, label = { Text("Город для погоды") }, singleLine = true)
-            Button(onClick = {
-                prefs.edit().remove("wx").apply()
-                save("city", city.trim())
-                WeatherWorker.now(c)
-                open = false
-            }) { Text("Сохранить город") }
+            ExposedDropdownMenuBox(expanded = found.isNotEmpty(), onExpandedChange = {}) {
+                OutlinedTextField(
+                    query, { query = it; typing = true },
+                    label = { Text("Город для погоды") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable)
+                )
+                ExposedDropdownMenu(expanded = found.isNotEmpty(), onDismissRequest = { found = emptyList() }) {
+                    found.forEach { city ->
+                        DropdownMenuItem(text = { Text(city.label) }, onClick = {
+                            typing = false
+                            query = city.name
+                            prefs.edit().remove("wx")
+                                .putString("place", "${city.name}\t${city.lat}\t${city.lon}").apply()
+                            save("city", city.name)
+                            WeatherWorker.now(c)
+                        })
+                    }
+                }
+            }
             Text("Погода: Open-Meteo.com (CC BY 4.0)", style = MaterialTheme.typography.bodySmall)
         }
     }
