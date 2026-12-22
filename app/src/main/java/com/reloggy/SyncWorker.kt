@@ -15,7 +15,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
             .build()
         val auth = Tasks.await(Identity.getAuthorizationClient(applicationContext).authorize(request))
         val token = auth.accessToken
-        if (auth.hasResolution() || token == null) Result.failure()
+        val settings = applicationContext.getSharedPreferences("reloggy", 0)
+        TasksApi.listId = settings.getString("list", "@default")!!
+        if (settings.getBoolean("signedOut", false) || auth.hasResolution() || token == null) Result.failure()
         else {
             val prefs = applicationContext.getSharedPreferences("reloggy", Context.MODE_PRIVATE)
             prefs.getStringSet("done", emptySet())!!.toList().forEach { id ->

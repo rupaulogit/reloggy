@@ -7,7 +7,8 @@ import java.time.format.DateTimeFormatter
 import org.json.JSONObject
 
 object TasksApi {
-    private const val URL_TASKS = "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks"
+    @Volatile var listId = "@default"
+    private val URL_TASKS get() = "https://tasks.googleapis.com/tasks/v1/lists/$listId/tasks"
 
     private fun call(token: String, url: String, body: JSONObject? = null): JSONObject {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -57,6 +58,13 @@ object TasksApi {
             date < today -> "просрочено"
             else -> date.format(DateTimeFormatter.ofPattern("d MMM"))
         }
+    }
+
+    fun lists(token: String): List<Pair<String, String>> {
+        val a = call(token, "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=100")
+            .getJSONArray("items")
+        return (0 until a.length()).map { a.getJSONObject(it) }
+            .map { it.getString("id") to it.getString("title") }
     }
 
     fun complete(token: String, id: String) {

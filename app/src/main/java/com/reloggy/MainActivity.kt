@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun connect() {
+        getSharedPreferences("reloggy", 0).edit().remove("signedOut").apply()
         val request = AuthorizationRequest.builder()
             .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/tasks")))
             .build()
@@ -104,7 +105,9 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) { Screen(add) }
             }
         }
-        connect()
+        TasksApi.listId = getSharedPreferences("reloggy", 0).getString("list", "@default")!!
+        if (getSharedPreferences("reloggy", 0).getBoolean("signedOut", false)) status = "Google Tasks отключён"
+        else connect()
     }
 
     override fun onDestroy() {
@@ -116,6 +119,8 @@ class MainActivity : ComponentActivity() {
     private fun Screen(focusAdd: Boolean) {
         val focus = remember { FocusRequester() }
         var days by remember { mutableStateOf<Long?>(null) }
+        var smart by remember { mutableStateOf(true) }
+        LaunchedEffect(title.isEmpty()) { if (title.isEmpty()) smart = true }
         LaunchedEffect(Unit) { if (focusAdd) focus.requestFocus() }
         val gradient = Brush.linearGradient(
             listOf(Color(0xFF4285F4), Color(0xFF9B72CB), Color(0xFFD96570))
@@ -123,6 +128,25 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.safeDrawingPadding().padding(24.dp)) {
             Text("Reloggy", style = TextStyle(brush = gradient, fontSize = 40.sp))
             Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AccountRow({ token }, !busy, onList = { id ->
+                val prefs = getSharedPreferences("reloggy", 0)
+                if (!prefs.getStringSet("done", emptySet()).isNullOrEmpty()) {
+                    status = "Дождись отправки отметок"
+                } else {
+                    prefs.edit().putString("list", id).remove("tasks").apply()
+                    TasksApi.listId = id
+                    tasks = emptyList()
+                    ClockWidget.refresh(this@MainActivity)
+                    sync()
+                }
+            }, onSignOut = {
+                getSharedPreferences("reloggy", 0).edit().clear().putBoolean("signedOut", true).apply()
+                TasksApi.listId = "@default"
+                token = null
+                tasks = emptyList()
+                status = "Google Tasks отключён"
+                ClockWidget.refresh(this@MainActivity)
+            })
             LazyColumn(Modifier.weight(1f).padding(vertical = 16.dp)) {
                 items(tasks) { line ->
                     val p = line.split('\t')
@@ -140,6 +164,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            SmartRow(title, days == null, smart, { smart = !smart }) { title = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(null to "Без даты", 0L to "Сегодня", 1L to "Завтра").forEach { (d, label) ->
                     FilterChip(selected = days == d, onClick = { days = d }, label = { Text(label) })
@@ -155,7 +180,11 @@ class MainActivity : ComponentActivity() {
             Button(
                 onClick = {
                     if (title.isBlank()) sync()
-                    else sync(title.trim(), days?.let { LocalDate.now().plusDays(it) })
+                    else {
+                        val p = SmartAdd.parse(title)
+                        if (days == null && smart && p.due != null) sync(p.title, p.due)
+                        else sync(title.trim(), days?.let { LocalDate.now().plusDays(it) })
+                    }
                 },
                 enabled = !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
