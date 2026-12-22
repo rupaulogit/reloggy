@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.safeDrawingPadding().padding(24.dp)) {
             Text("Reloggy", style = TextStyle(brush = gradient, fontSize = 40.sp))
             Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            WidgetSettings()
             AccountRow({ token }, !busy, onList = { id ->
                 val prefs = getSharedPreferences("reloggy", 0)
                 if (!prefs.getStringSet("done", emptySet()).isNullOrEmpty()) {

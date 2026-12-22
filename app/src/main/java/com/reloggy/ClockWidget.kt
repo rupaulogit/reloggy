@@ -16,6 +16,7 @@ class ClockWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refresh(context)
         SyncWorker.schedule(context)
+        WeatherWorker.schedule(context)
     }
 
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle) = refresh(c)
@@ -43,7 +44,7 @@ class ClockWidget : AppWidgetProvider() {
             manager.getAppWidgetIds(ComponentName(c, ClockWidget::class.java)).forEach { id ->
                 val height = manager.getAppWidgetOptions(id)
                     .getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250)
-                manager.updateAppWidget(id, views(c, ((height - 140) / 52).coerceIn(0, 6)))
+                manager.updateAppWidget(id, views(c, ((height - Look.header(c)) / 52).coerceIn(0, 6)))
             }
         }
 
@@ -52,7 +53,7 @@ class ClockWidget : AppWidgetProvider() {
             val cache = prefs.getString("tasks", null)
             val pending = prefs.getStringSet("done", emptySet())!!
             val tasks = cache.orEmpty().lines().map { it.split('\t') }.filter { it.size == 3 }
-            val v = RemoteViews(c.packageName, R.layout.widget)
+            val v = Look.views(c)
 
             fun open(code: Int, intent: Intent) = PendingIntent.getActivity(
                 c, code, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK), FLAGS
