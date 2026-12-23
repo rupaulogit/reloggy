@@ -7,12 +7,17 @@ import kotlin.math.roundToInt
 object Look {
     fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
     private fun style(c: Context) = prefs(c).getString("style", "flip")!!
-    private fun flip(c: Context) = style(c) != "classic"
+    private fun flip(c: Context) = side(c) || style(c) != "classic"
     fun header(c: Context) = if (flip(c)) 170 else 140
+
+    private fun side(c: Context) = prefs(c).getString("layout", "top") == "side"
+    fun count(c: Context, height: Int) =
+        if (side(c)) 3 else ((height - header(c)) / 52).coerceIn(0, 6)
 
     fun views(c: Context): RemoteViews {
         val bg = prefs(c).getString("bg", "clear")
-        val (light, dark) = when (style(c)) {
+        val (light, dark) = when (if (side(c)) "side" else style(c)) {
+            "side" -> R.layout.w_side_light to R.layout.w_side_dark
             "classic" -> R.layout.w_classic_light to R.layout.w_classic_dark
             "pill" -> R.layout.w_pill_light to R.layout.w_pill_dark
             "bubble" -> R.layout.w_bubble_light to R.layout.w_bubble_dark
@@ -28,7 +33,7 @@ object Look {
         })
         if (flip(c)) {
             val w = prefs(c).getString("wx", null)?.split('\t')
-            v.setTextViewText(R.id.city, w?.get(0) ?: "Укажи город в приложении")
+            v.setTextViewText(R.id.city, w?.get(0) ?: L.t("setcity"))
             if (w != null) {
                 val code = w[1].toInt()
                 v.setImageViewResource(R.id.wx, when (code) {
@@ -44,6 +49,9 @@ object Look {
                 v.setTextViewText(R.id.range, "↑${deg(w[3])}  ↓${deg(w[4])}")
             }
         }
+        val time = if (android.text.format.DateFormat.is24HourFormat(c)) "" else "a · "
+        v.setTextViewText(R.id.date, java.time.LocalDateTime.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern(time + "EEE, d MMM", L.locale)))
         return v
     }
 }

@@ -21,7 +21,7 @@ object SmartAdd {
             val title = text.removeRange(m.range).replace(Regex("\\s+"), " ").trim()
             return if (title.isEmpty()) Parsed(text.trim(), null) else Parsed(title, date)
         }
-        listOf("послезавтра" to 2L, "сегодня|today" to 0L, "завтра|tomorrow" to 1L).forEach { (words, days) ->
+        listOf("послезавтра" to 2L, "сегодня|today|hoje|hoy|heute|oggi|aujourd’hui" to 0L, "завтра|tomorrow|amanhã|mañana|morgen|domani|demain" to 1L).forEach { (words, days) ->
             rx(words).find(text)?.let { return result(it, today.plusDays(days)) }
         }
         weekdays.forEachIndexed { i, names ->

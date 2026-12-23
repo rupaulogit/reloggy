@@ -22,7 +22,8 @@ class ClockWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle) = refresh(c)
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == "done") {
+        if (intent.action == "date") refresh(context)
+        else if (intent.action == "done") {
             SyncWorker.complete(context, intent.data!!.lastPathSegment!!)
             refresh(context)
         } else super.onReceive(context, intent)
@@ -41,10 +42,16 @@ class ClockWidget : AppWidgetProvider() {
 
         fun refresh(c: Context) {
             val manager = AppWidgetManager.getInstance(c)
+            L.load(c)
+            val midnight = java.time.LocalDate.now().plusDays(1)
+                .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            c.getSystemService(android.app.AlarmManager::class.java).set(
+                android.app.AlarmManager.RTC, midnight + 1000,
+                PendingIntent.getBroadcast(c, 9, Intent(c, ClockWidget::class.java).setAction("date"), FLAGS))
             manager.getAppWidgetIds(ComponentName(c, ClockWidget::class.java)).forEach { id ->
                 val height = manager.getAppWidgetOptions(id)
                     .getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250)
-                manager.updateAppWidget(id, views(c, ((height - Look.header(c)) / 52).coerceIn(0, 6)))
+                manager.updateAppWidget(id, views(c, Look.count(c, height)))
             }
         }
 
@@ -62,7 +69,7 @@ class ClockWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.add, open(2, Intent(app).putExtra("add", true)))
             v.setOnClickPendingIntent(R.id.clock, open(3, Intent(AlarmClock.ACTION_SHOW_ALARMS)))
             v.setOnClickPendingIntent(R.id.empty, open(1, app))
-            v.setTextViewText(R.id.empty, if (cache == null) "Нажми, чтобы подключить Google Tasks" else "Всё сделано ✨")
+            v.setTextViewText(R.id.empty, if (cache == null) L.t("connect") else L.t("done"))
             v.setViewVisibility(R.id.empty, if (tasks.isEmpty() && count > 0) View.VISIBLE else View.GONE)
 
             rows.forEachIndexed { i, (row, check, title, due) ->
@@ -73,7 +80,7 @@ class ClockWidget : AppWidgetProvider() {
                 val waiting = id in pending
                 v.setTextViewText(check, if (waiting) "●" else "○")
                 v.setTextViewText(title, name)
-                v.setTextViewText(due, if (waiting) "отправляется" else date)
+                v.setTextViewText(due, if (waiting) L.t("sending") else date)
                 val done = Intent(c, ClockWidget::class.java).setAction("done")
                     .setData(Uri.parse("reloggy://done/$id"))
                 v.setOnClickPendingIntent(check, PendingIntent.getBroadcast(c, 0, done, FLAGS))

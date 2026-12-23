@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
             Identity.getAuthorizationClient(this)
                 .getAuthorizationResultFromIntent(result.data).accessToken!!
         }.onSuccess { token = it; sync() }
-            .onFailure { status = "Вход не выполнен" }
+            .onFailure { status = L.t("login") }
     }
 
     private fun connect() {
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                     sync()
                 }
             }
-            .addOnFailureListener { status = "Ошибка входа: ${it.message}" }
+            .addOnFailureListener { status = L.t("login") }
     }
 
     private fun sync(newTitle: String? = null, due: LocalDate? = null) {
@@ -81,12 +81,12 @@ class MainActivity : ComponentActivity() {
                 getSharedPreferences("reloggy", MODE_PRIVATE).edit()
                     .putString("tasks", tasks.take(8).joinToString("\n")).apply()
                 ClockWidget.refresh(this@MainActivity)
-                status = "Синхронизировано"
+                status = L.t("synced")
             } catch (e: Exception) {
                 token = null
-                status = if (saved) "Задача сохранена, но список не обновлён"
-                else if (newTitle != null) "Нет подтверждения. Проверь список перед повтором"
-                else "Не удалось обновить: ${e.message}"
+                status = if (saved) L.t("partial")
+                else if (newTitle != null) L.t("unsure")
+                else L.t("fail")
             } finally {
                 busy = false
             }
@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        L.load(this)
         enableEdgeToEdge()
         val add = intent.getBooleanExtra("add", false)
         setContent {
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         TasksApi.listId = getSharedPreferences("reloggy", 0).getString("list", "@default")!!
-        if (getSharedPreferences("reloggy", 0).getBoolean("signedOut", false)) status = "Google Tasks отключён"
+        if (getSharedPreferences("reloggy", 0).getBoolean("signedOut", false)) status = L.t("off")
         else connect()
     }
 
@@ -132,7 +133,7 @@ class MainActivity : ComponentActivity() {
             AccountRow({ token }, !busy, onList = { id ->
                 val prefs = getSharedPreferences("reloggy", 0)
                 if (!prefs.getStringSet("done", emptySet()).isNullOrEmpty()) {
-                    status = "Дождись отправки отметок"
+                    status = L.t("wait")
                 } else {
                     prefs.edit().putString("list", id).remove("tasks").apply()
                     TasksApi.listId = id
@@ -145,7 +146,7 @@ class MainActivity : ComponentActivity() {
                 TasksApi.listId = "@default"
                 token = null
                 tasks = emptyList()
-                status = "Google Tasks отключён"
+                status = L.t("off")
                 ClockWidget.refresh(this@MainActivity)
             })
             LazyColumn(Modifier.weight(1f).padding(vertical = 16.dp)) {
@@ -165,34 +166,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            SmartRow(title, days == null, smart, { smart = !smart }) { title = it }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(null to "Без даты", 0L to "Сегодня", 1L to "Завтра").forEach { (d, label) ->
-                    FilterChip(selected = days == d, onClick = { days = d }, label = { Text(label) })
-                }
-            }
-            OutlinedTextField(
-                value = title, onValueChange = { title = it },
-                placeholder = { Text("Новая задача") },
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus)
-            )
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = {
-                    if (title.isBlank()) sync()
-                    else {
-                        val p = SmartAdd.parse(title)
-                        if (days == null && smart && p.due != null) sync(p.title, p.due)
-                        else sync(title.trim(), days?.let { LocalDate.now().plusDays(it) })
-                    }
-                },
-                enabled = !busy,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-                    .background(gradient, RoundedCornerShape(26.dp))
-            ) {
-                Text(if (title.isBlank()) "Обновить" else "Сохранить", color = Color.White)
+            QuickAdd(title, { title = it }, busy, focus) { name, due ->
+                if (name.isEmpty()) sync() else sync(name, due)
             }
         }
     }

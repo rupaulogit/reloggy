@@ -12,8 +12,8 @@
         android:format12Hour=":mm" android:format24Hour=":mm" android:includeFontPadding="false"
         android:fontFamily="@font/poppins_light" android:textSize="60sp" android:textColor="#C2B5FF"/>
             </LinearLayout>
-            <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:format12Hour="EEEE, d MMMM" android:format24Hour="EEEE, d MMMM"
+            <TextView android:id="@+id/date" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                 
                 android:fontFamily="@font/poppins_medium" android:textSize="13sp" android:textColor="#E6FFFFFF" android:shadowColor="#99000000" android:shadowRadius="6"/>
         </LinearLayout>
         <ImageView android:id="@+id/add" android:layout_width="64dp" android:layout_height="64dp"

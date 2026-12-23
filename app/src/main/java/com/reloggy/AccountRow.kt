@@ -19,13 +19,13 @@ fun AccountRow(token: () -> String?, enabled: Boolean, onList: (String) -> Unit,
                     runCatching { withContext(Dispatchers.IO) { TasksApi.lists(t) } }
                         .onSuccess { lists = it; open = true }
                 }
-            }) { Text("Выбрать список") }
+            }) { Text(L.t("lists")) }
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 lists.forEach { (id, name) ->
                     DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onList(id) })
                 }
             }
         }
-        TextButton(onClick = onSignOut, enabled = enabled) { Text("Отключить") }
+        TextButton(onClick = onSignOut, enabled = enabled) { Text(L.t("disconnect")) }
     }
 }

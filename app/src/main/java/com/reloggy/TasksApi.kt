@@ -53,10 +53,10 @@ object TasksApi {
         val date = LocalDate.parse(due.take(10))
         val today = LocalDate.now()
         return when {
-            date == today -> "сегодня"
-            date == today.plusDays(1) -> "завтра"
-            date < today -> "просрочено"
-            else -> date.format(DateTimeFormatter.ofPattern("d MMM"))
+            date == today -> L.t("today")
+            date == today.plusDays(1) -> L.t("tomorrow")
+            date < today -> L.t("overdue")
+            else -> date.format(DateTimeFormatter.ofPattern("d MMM", L.locale))
         }
     }
 

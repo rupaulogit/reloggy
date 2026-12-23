@@ -17,7 +17,7 @@ import org.json.JSONObject
 private data class City(val label: String, val name: String, val lat: Double, val lon: Double)
 
 private fun search(query: String): List<City> {
-    val url = "https://geocoding-api.open-meteo.com/v1/search?count=6&language=ru&name=" +
+    val url = "https://geocoding-api.open-meteo.com/v1/search?count=6&language=${L.lang}&name=" +
         URLEncoder.encode(query, "UTF-8")
     val a = JSONObject(URL(url).readText()).optJSONArray("results") ?: return emptyList()
     return (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
@@ -61,19 +61,26 @@ fun WidgetSettings() {
         }
     }
 
-    FilledTonalButton(onClick = { open = true }) { Text("Настроить виджет") }
+    FilledTonalButton(onClick = { open = true }) { Text(L.t("settings")) }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Часы", style = MaterialTheme.typography.titleMedium)
-            Choice(listOf("flip" to "Flip", "pill" to "Капсула", "bubble" to "Круги",
-                "stack" to "Колонка", "classic" to "Классика"), style) { style = it; save("style", it) }
-            Text("Фон", style = MaterialTheme.typography.titleMedium)
-            Choice(listOf("clear" to "Прозрачный", "white" to "Белый", "black" to "Чёрный"), bg) { bg = it; save("bg", it) }
+            Choice(L.codes.zip(L.names), L.lang) {
+                save("lang", it)
+                (c as android.app.Activity).recreate()
+            }
+            Text(L.t("layout"), style = MaterialTheme.typography.titleMedium)
+            var layout by remember { mutableStateOf(prefs.getString("layout", "top")!!) }
+            Choice(listOf("top" to L.t("top"), "side" to L.t("side")), layout) { layout = it; save("layout", it) }
+            Text(L.t("clock"), style = MaterialTheme.typography.titleMedium)
+            Choice(listOf("flip" to "Flip", "pill" to "Pill", "bubble" to "Bubbles",
+                "stack" to "Stack", "classic" to "Classic"), style) { style = it; save("style", it) }
+            Text(L.t("bg"), style = MaterialTheme.typography.titleMedium)
+            Choice(listOf("clear" to L.t("clear"), "white" to L.t("white"), "black" to L.t("black")), bg) { bg = it; save("bg", it) }
             ExposedDropdownMenuBox(expanded = found.isNotEmpty(), onExpandedChange = {}) {
                 OutlinedTextField(
                     query, { query = it; typing = true },
-                    label = { Text("Город для погоды") }, singleLine = true,
+                    label = { Text(L.t("city")) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable)
                 )
                 ExposedDropdownMenu(expanded = found.isNotEmpty(), onDismissRequest = { found = emptyList() }) {
@@ -89,7 +96,7 @@ fun WidgetSettings() {
                     }
                 }
             }
-            Text("Погода: Open-Meteo.com (CC BY 4.0)", style = MaterialTheme.typography.bodySmall)
+            Text("Open-Meteo.com (CC BY 4.0)", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
