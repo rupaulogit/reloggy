@@ -69,12 +69,9 @@ fun WidgetSettings() {
                 save("lang", it)
                 (c as android.app.Activity).recreate()
             }
-            Text(L.t("layout"), style = MaterialTheme.typography.titleMedium)
-            var layout by remember { mutableStateOf(prefs.getString("layout", "top")!!) }
-            Choice(listOf("top" to L.t("top"), "side" to L.t("side")), layout) { layout = it; save("layout", it) }
             Text(L.t("clock"), style = MaterialTheme.typography.titleMedium)
-            Choice(listOf("flip" to "Flip", "pill" to "Pill", "bubble" to "Bubbles",
-                "stack" to "Stack", "classic" to "Classic"), style) { style = it; save("style", it) }
+            Choice(listOf("htc" to "HTC", "flip" to "Flip", "side" to L.t("side"), "pill" to "Pill",
+                "bubble" to "Bubbles", "classic" to "Classic"), style) { style = it; save("style", it) }
             Text(L.t("bg"), style = MaterialTheme.typography.titleMedium)
             Choice(listOf("clear" to L.t("clear"), "white" to L.t("white"), "black" to L.t("black")), bg) { bg = it; save("bg", it) }
             ExposedDropdownMenuBox(expanded = found.isNotEmpty(), onExpandedChange = {}) {

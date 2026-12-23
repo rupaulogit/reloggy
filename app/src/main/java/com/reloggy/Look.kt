@@ -6,11 +6,18 @@ import kotlin.math.roundToInt
 
 object Look {
     fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    private fun style(c: Context) = prefs(c).getString("style", "flip")!!
+    private fun style(c: Context): String {
+        val p = prefs(c)
+        val style = p.getString("style", "flip")!!
+        if (style != "stack" && !p.contains("layout")) return style
+        val new = if (style == "stack" || p.getString("layout", "") == "side") "side" else style
+        p.edit().remove("layout").putString("style", new).apply()
+        return new
+    }
     private fun flip(c: Context) = side(c) || style(c) != "classic"
-    fun header(c: Context) = if (flip(c)) 170 else 140
+    fun header(c: Context) = if (style(c) == "htc") 190 else if (flip(c)) 170 else 140
 
-    private fun side(c: Context) = prefs(c).getString("layout", "top") == "side"
+    private fun side(c: Context) = style(c) == "side"
     fun count(c: Context, height: Int) =
         if (side(c)) 3 else ((height - header(c)) / 52).coerceIn(0, 6)
 
@@ -21,7 +28,7 @@ object Look {
             "classic" -> R.layout.w_classic_light to R.layout.w_classic_dark
             "pill" -> R.layout.w_pill_light to R.layout.w_pill_dark
             "bubble" -> R.layout.w_bubble_light to R.layout.w_bubble_dark
-            "stack" -> R.layout.w_stack_light to R.layout.w_stack_dark
+            "htc" -> R.layout.w_htc_light to R.layout.w_htc_dark
             else -> R.layout.w_flip_light to R.layout.w_flip_dark
         }
         val layout = if (bg == "white") dark else light

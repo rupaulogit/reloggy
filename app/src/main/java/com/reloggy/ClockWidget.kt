@@ -69,6 +69,7 @@ class ClockWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.add, open(2, Intent(app).putExtra("add", true)))
             v.setOnClickPendingIntent(R.id.clock, open(3, Intent(AlarmClock.ACTION_SHOW_ALARMS)))
             v.setOnClickPendingIntent(R.id.empty, open(1, app))
+            v.setOnClickPendingIntent(R.id.root, open(1, app))
             v.setTextViewText(R.id.empty, if (cache == null) L.t("connect") else L.t("done"))
             v.setViewVisibility(R.id.empty, if (tasks.isEmpty() && count > 0) View.VISIBLE else View.GONE)
 

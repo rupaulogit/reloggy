@@ -24,13 +24,13 @@
  
 <h2>✨ Features</h2>
 <ul>
-  <li><b>Clock styles:</b> Flip, Pill, Bubbles, Stack and Classic</li>
+  <li><b>Clock styles:</b> HTC, Flip, Tasks right, Pill, Bubbles and Classic</li>
   <li><b>Backgrounds:</b> transparent, white or black</li>
   <li><b>Weather:</b> current, high and low for the city you choose</li>
   <li><b>Google Tasks:</b> pick a list, add tasks and tick them off from the widget</li>
   <li><b>Smart Add:</b> understands dates such as “tomorrow” or “June 12”, plus voice input</li>
 </ul>
-<p>The interface is currently in Russian. More languages are planned.</p>
+<p>Languages: Russian, English, Portuguese (BR), Spanish, German, Italian and French.</p>
  
 <h2>🚀 Get started</h2>
 <ol>
