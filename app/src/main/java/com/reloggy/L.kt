@@ -51,6 +51,9 @@ city|Город для погоды|Weather city|Cidade do clima|Ciudad del tiem
 layout|Макет|Layout|Layout|Diseño|Layout|Layout|Disposition
 top|Задачи снизу|Tasks below|Tarefas abaixo|Tareas abajo|Aufgaben unten|Attività sotto|Tâches en bas
 side|Задачи справа|Tasks right|Tarefas à direita|Tareas a la derecha|Aufgaben rechts|Attività a destra|Tâches à droite
+below|Задачи снизу|Tasks below|Tarefas abaixo|Tareas abajo|Aufgaben unten|Attività sotto|Tâches en dessous
+hint|Что нужно сделать?|What do you need to do?|O que você precisa fazer?|¿Qué tienes que hacer?|Was steht an?|Cosa devi fare?|Qu’avez-vous à faire ?
+addtask|Добавить задачу|Add task|Adicionar tarefa|Añadir tarea|Aufgabe hinzufügen|Aggiungi attività|Ajouter la tâche
 note|Время добавится в название, откроется календарь для напоминания|Time goes into the title; Calendar opens for a reminder|A hora vai no título; a Agenda abre para o lembrete|La hora va en el título; se abre Calendar para el aviso|Zeit kommt in den Titel; Kalender öffnet für die Erinnerung|L’ora va nel titolo; si apre Calendar per il promemoria|L’heure va dans le titre ; l’agenda s’ouvre pour le rappel
 """.trim().lines().map { it.split('|') }.associate { it[0] to it.drop(1) }
 }

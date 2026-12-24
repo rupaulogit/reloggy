@@ -9,8 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -126,10 +126,17 @@ class MainActivity : ComponentActivity() {
         val gradient = Brush.linearGradient(
             listOf(Color(0xFF4285F4), Color(0xFF9B72CB), Color(0xFFD96570))
         )
-        Column(Modifier.safeDrawingPadding().padding(24.dp)) {
-            Text("Reloggy", style = TextStyle(brush = gradient, fontSize = 40.sp))
-            Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            WidgetSettings()
+        Column(
+            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column {
+                Text("Reloggy", style = TextStyle(brush = gradient, fontSize = 26.sp))
+                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+              Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
             AccountRow({ token }, !busy, onList = { id ->
                 val prefs = getSharedPreferences("reloggy", 0)
                 if (!prefs.getStringSet("done", emptySet()).isNullOrEmpty()) {
@@ -148,26 +155,26 @@ class MainActivity : ComponentActivity() {
                 tasks = emptyList()
                 status = L.t("off")
                 ClockWidget.refresh(this@MainActivity)
-            })
-            LazyColumn(Modifier.weight(1f).padding(vertical = 16.dp)) {
-                items(tasks) { line ->
-                    val p = line.split('\t')
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                    ) {
-                        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                            Text(p.getOrElse(1) { "" }, fontSize = 17.sp)
-                            p.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let {
-                                Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-                            }
-                        }
-                    }
-                }
+            }, settings = { WidgetSettings(it) })
+              }
             }
             QuickAdd(title, { title = it }, busy, focus) { name, due ->
                 if (name.isEmpty()) sync() else sync(name, due)
+            }
+            tasks.forEach { line ->
+                val p = line.split('\t')
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(p.getOrElse(1) { "" }, fontSize = 16.sp)
+                        p.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let {
+                            Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                        }
+                    }
+                }
             }
         }
     }

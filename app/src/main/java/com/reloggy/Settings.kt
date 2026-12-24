@@ -29,12 +29,13 @@ private fun search(query: String): List<City> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WidgetSettings() {
+fun WidgetSettings(modifier: Modifier = Modifier) {
     val c = LocalContext.current
     val prefs = Look.prefs(c)
     var open by remember { mutableStateOf(false) }
     var bg by remember { mutableStateOf(prefs.getString("bg", "clear")!!) }
-    var style by remember { mutableStateOf(prefs.getString("style", "flip")!!) }
+    var style by remember { mutableStateOf(Look.style(c)) }
+    var pos by remember { mutableStateOf(prefs.getString("pos", "below")!!) }
     var query by remember { mutableStateOf(prefs.getString("city", "")!!) }
     var found by remember { mutableStateOf(listOf<City>()) }
     var typing by remember { mutableStateOf(false) }
@@ -61,7 +62,7 @@ fun WidgetSettings() {
         }
     }
 
-    FilledTonalButton(onClick = { open = true }) { Text(L.t("settings")) }
+    FilledTonalButton(onClick = { open = true }, modifier = modifier) { Text(L.t("settings")) }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -70,8 +71,9 @@ fun WidgetSettings() {
                 (c as android.app.Activity).recreate()
             }
             Text(L.t("clock"), style = MaterialTheme.typography.titleMedium)
-            Choice(listOf("htc" to "HTC", "flip" to "Flip", "side" to L.t("side"), "pill" to "Pill",
+            Choice(listOf("htc" to "HTC", "flip" to "Flip", "pill" to "Pill",
                 "bubble" to "Bubbles", "classic" to "Classic"), style) { style = it; save("style", it) }
+            Choice(listOf("below" to L.t("below"), "right" to L.t("side")), pos) { pos = it; save("pos", it) }
             Text(L.t("bg"), style = MaterialTheme.typography.titleMedium)
             Choice(listOf("clear" to L.t("clear"), "white" to L.t("white"), "black" to L.t("black")), bg) { bg = it; save("bg", it) }
             ExposedDropdownMenuBox(expanded = found.isNotEmpty(), onExpandedChange = {}) {

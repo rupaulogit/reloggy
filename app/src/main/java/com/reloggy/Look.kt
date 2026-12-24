@@ -6,30 +6,36 @@ import kotlin.math.roundToInt
 
 object Look {
     fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    private fun style(c: Context): String {
+    fun style(c: Context): String {
         val p = prefs(c)
         val style = p.getString("style", "flip")!!
-        if (style != "stack" && !p.contains("layout")) return style
-        val new = if (style == "stack" || p.getString("layout", "") == "side") "side" else style
-        p.edit().remove("layout").putString("style", new).apply()
+        if (style != "side" && style != "stack" && !p.contains("layout")) return style
+        val right = style == "side" || style == "stack" || p.getString("layout", "") == "side"
+        val new = if (style == "side" || style == "stack") "classic" else style
+        val edit = p.edit().remove("layout").putString("style", new)
+        if (right) edit.putString("pos", "right")
+        edit.apply()
         return new
     }
     private fun flip(c: Context) = side(c) || style(c) != "classic"
     fun header(c: Context) = if (style(c) == "htc") 190 else if (flip(c)) 170 else 140
 
-    private fun side(c: Context) = style(c) == "side"
+    private fun side(c: Context): Boolean {
+        style(c)
+        return prefs(c).getString("pos", "below") == "right"
+    }
     fun count(c: Context, height: Int) =
         if (side(c)) 3 else ((height - header(c)) / 52).coerceIn(0, 6)
 
     fun views(c: Context): RemoteViews {
         val bg = prefs(c).getString("bg", "clear")
-        val (light, dark) = when (if (side(c)) "side" else style(c)) {
-            "side" -> R.layout.w_side_light to R.layout.w_side_dark
-            "classic" -> R.layout.w_classic_light to R.layout.w_classic_dark
-            "pill" -> R.layout.w_pill_light to R.layout.w_pill_dark
-            "bubble" -> R.layout.w_bubble_light to R.layout.w_bubble_dark
-            "htc" -> R.layout.w_htc_light to R.layout.w_htc_dark
-            else -> R.layout.w_flip_light to R.layout.w_flip_dark
+        val right = side(c)
+        val (light, dark) = when (style(c)) {
+            "htc" -> if (right) R.layout.w_side_htc_light to R.layout.w_side_htc_dark else R.layout.w_htc_light to R.layout.w_htc_dark
+            "pill" -> if (right) R.layout.w_side_pill_light to R.layout.w_side_pill_dark else R.layout.w_pill_light to R.layout.w_pill_dark
+            "bubble" -> if (right) R.layout.w_side_bubble_light to R.layout.w_side_bubble_dark else R.layout.w_bubble_light to R.layout.w_bubble_dark
+            "classic" -> if (right) R.layout.w_side_light to R.layout.w_side_dark else R.layout.w_classic_light to R.layout.w_classic_dark
+            else -> if (right) R.layout.w_side_flip_light to R.layout.w_side_flip_dark else R.layout.w_flip_light to R.layout.w_flip_dark
         }
         val layout = if (bg == "white") dark else light
         val v = RemoteViews(c.packageName, layout)
